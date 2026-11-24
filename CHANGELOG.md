@@ -1,3 +1,38 @@
+# [v2.102] - 2026-11-21
+
+- Updated to iwnet v1.8.0. iwnet creates TLS settings (certificate chain, private key,
+  CA bundle, ALPN protocols) once and shares them between all connections of a server or
+  a client instead of re-creating them for every accepted connection or reconnect.
+  Certificate and key errors are reported when a server or a client is configured.
+- HTTP: iwnet TLS poller adapters honour `arm()` requests made from their own event
+  callback; a thread-local guard dropped them, which could stall a connection in the
+  poll loop until an unrelated event arrived.
+- Poller: Added `iwn_poller_join()`; joining a poll thread started by
+  `iwn_poller_poll_in_thread()` is recorded, so a following `iwn_poller_destroy()` does
+  not join it a second time (undefined behaviour, aborted under AddressSanitizer).
+- Build: iwnet compiles its `mimegen`/`strliteral` code generators with sanitizer-free
+  flags, so `ENABLE_ASAN`/`ENABLE_UBSAN` builds no longer fail with undefined
+  `__asan_*`/`__ubsan_*` references.
+
+# [v2.101] - 2026-11-20
+
+- Updated to iwnet v1.7.2. Besides the HTTP parser fixes below, iwnet compiles its
+  `strliteral`/`mimegen` code generators with the host toolchain (cross builds work again)
+  and installs iowow before its own build flags are resolved with pkg-config (builds from a
+  clean cache work again).
+- HTTP: iwnet hardens the HTTP/1.1 request parser. Integer overflows of
+  `Content-Length` and chunk size values, duplicated `Content-Length` headers and requests
+  carrying both `Content-Length` and `Transfer-Encoding` are rejected with `400 Bad Request`,
+  unsupported transfer codings with `501 Not Implemented` (RFC 9112). A connection left
+  desynchronized by an unconsumed streamed request body is closed after the response.
+- HTTP: Added the iwnet HTTP request parser fuzzing harness (`IWNET_BUILD_FUZZ`/`IWNET_RUN_FUZZ`)
+  and the `http_parser1` parser regression test.
+- Autark: Removed the separate `iowow.autark` dependency. iowow is now always provided by
+  iwnet, so the HTTP-enabled build and the plain core build (`EJDB_ENABLE_HTTP=0`) use the
+  same iowow version. The `IOWOW_URL` option is gone, use `IWNET_URL` to override the sources.
+- Android: Fixed `src/bindings/ejdb2_android/scripts/build-abi.sh` resolving the project root
+  to `src/` instead of the repository root, which made the script build `src/Autark` directly.
+
 # [v2.100] - 2026-11-13
 
 - JQL: JSON paths can address array elements by position, e.g. `/tags/1` or `/pets/0/name`.
